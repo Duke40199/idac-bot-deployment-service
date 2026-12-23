@@ -57,9 +57,25 @@ if [[ ! -f "$ENV_FILE" ]]; then
   exit 1
 fi
 
+# Normalize secret.env before sealing: strip trailing CRs and SURROUNDING matched
+# quotes from each KEY=value line. godotenv strips these at runtime, so a quoted
+# value works in local dev — but `kubectl --from-env-file` keeps the quotes
+# LITERALLY, which silently corrupts hosts/URLs/ports inside the sealed Secret
+# (e.g. SEGA_IDAC_HOST="https://host" became the literal value "https://host", and
+# url.Parse then choked on the leading quote). Comments and blank lines pass through
+# untouched (kubectl ignores them). Inner quotes are left alone; only a fully
+# wrapping pair is removed.
+STRIPPED="$(mktemp)"
+trap 'rm -f "$STRIPPED"' EXIT
+sed -E \
+  -e 's/\r$//' \
+  -e 's/^([[:space:]]*[A-Za-z_][A-Za-z0-9_]*=)"(.*)"[[:space:]]*$/\1\2/' \
+  -e "s/^([[:space:]]*[A-Za-z_][A-Za-z0-9_]*=)'(.*)'[[:space:]]*\$/\1\2/" \
+  "$ENV_FILE" > "$STRIPPED"
+
 kubectl create secret generic "$NAME" \
   --namespace "$NS" \
-  --from-env-file="$ENV_FILE" \
+  --from-env-file="$STRIPPED" \
   --dry-run=client -o yaml \
 | kubeseal --format yaml \
   > "$OUT"
