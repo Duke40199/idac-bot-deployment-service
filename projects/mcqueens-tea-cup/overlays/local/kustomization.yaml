@@ -13,7 +13,7 @@ resources:
   #   ./scripts/seal-secret.sh mcqueens-tea-cup
   # then uncomment the next line (first run only) and commit sealed-secret.yaml.
   # Until it exists, the pod stays pending on the missing Secret.
-  # - sealed-secret.yaml
+  - sealed-secret.yaml
 
 # Pin the image here (the GitOps place; base stays a default). Build + push:
 #   docker buildx build --platform linux/amd64,linux/arm64 \
