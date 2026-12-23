@@ -1,0 +1,53 @@
+# Non-sensitive config for mcqueens-tea-cup (McQueen's Tea Cup Discord bot).
+# Committed as-is (safe to publish). Anything sensitive OR identifying — bot token,
+# DB target/creds, Discord IDs, SEGA/All.Net endpoints — belongs in the sealed
+# Secret (secret.example.yaml), never here.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mcqueens-tea-cup-config
+  labels:
+    app: mcqueens-tea-cup
+data:
+  APP_ENV: "dev"
+  # Health server port (/healthz) that the k8s probes hit. The bot takes no inbound
+  # traffic; this endpoint exists only so liveness/readiness have a target
+  # (see cmd/mckween/main.go).
+  PORT: "10000"
+
+  # Database (non-secret knobs; host/creds/name live in the Secret).
+  DB_PORT: "5432"
+  # Managed Postgres (Supabase) requires TLS — 'disable' is rejected.
+  DB_SSLMODE: "require"
+
+  # IDAC backend: point the bot at the in-cluster sega-idac-client gRPC service.
+  # When set, the bot uses gRPC instead of calling SEGA/All.Net over HTTP directly.
+  # NOTE: SEGA_IDAC_HOST (in the Secret) must still be non-empty — config
+  # validation requires it even on the gRPC path.
+  SEGA_IDAC_GRPC_ADDR: "sega-idac-client.idac-amane.svc.cluster.local:50051"
+
+  # OB Active Players sync (cron tuning; all non-secret). Tune to taste.
+  OB_ACTIVE_PLAYERS_SYNC_INTERVAL_MINUTES: "15"
+  OB_ACTIVE_PLAYERS_DOWNTIME_START_HOUR: "0"
+  OB_ACTIVE_PLAYERS_DOWNTIME_END_HOUR: "0"
+  OB_ACTIVE_PLAYERS_DOWNTIME_TZ: "Asia/Ho_Chi_Minh"
+
+  # OB Meta Cars sync.
+  OB_META_CARS_SYNC_INTERVAL_MINUTES: "60"
+  OB_META_CARS_DOWNTIME_START_HOUR: "0"
+  OB_META_CARS_DOWNTIME_END_HOUR: "0"
+  OB_META_CARS_DOWNTIME_TZ: "Asia/Ho_Chi_Minh"
+
+  # Optional DB table-name overrides (defaults exist in code; set only the ones that
+  # differ). Non-secret, so they live here, not in the Secret.
+  # DB_TABLE_IDAC_CARS_METADATA: ""
+  # DB_TABLE_IDAC_CAR_STYLES_METADATA: ""
+  # DB_TABLE_IDAC_TA_TIME_METADATA: ""
+  # DB_TABLE_IDAC_AREA_METADATA: ""
+  # DB_TABLE_IDAC_OB_SYNC_AREA_CFG: ""
+  # DB_TABLE_IDAC_STORES: ""
+  # DB_TABLE_PLAYER_ALIAS: ""
+  # DB_TABLE_OB_RANKING_CFG: ""
+  # DB_TABLE_CFG_PLAYER_RANKING: ""
+  # DB_TABLE_CFS_STATE: ""
+  # DB_TABLE_BOT_COMMAND_GUIDES: ""

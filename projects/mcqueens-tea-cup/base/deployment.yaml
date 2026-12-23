@@ -1,0 +1,59 @@
+# mcqueens-tea-cup — McQueen's Tea Cup, an outbound-only Discord worker.
+#
+# replicas MUST stay 1: it's a singleton. Two replicas => the bot double-posts to
+# Discord and runs every OB sync/cron twice. (Same reason idac-amane-bot pins 1.)
+#
+# Config comes entirely from the environment:
+#   - ConfigMap  mcqueens-tea-cup-config : non-secret values
+#   - Secret     mcqueens-tea-cup-secret : bot token, DB creds/host/name, Discord
+#                                          IDs, SEGA/All.Net endpoints (sealed)
+# envFrom lists the Secret AFTER the ConfigMap, so a duplicated key in the Secret
+# overrides the ConfigMap — keep each key in exactly one of them.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mcqueens-tea-cup
+  labels:
+    app: mcqueens-tea-cup
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mcqueens-tea-cup
+  template:
+    metadata:
+      labels:
+        app: mcqueens-tea-cup
+    spec:
+      containers:
+        - name: mcqueens-tea-cup
+          # Overlay pins newName/newTag -> ghcr.io/duke40199/mcqueens-tea-cup:0.1.0.
+          # Never rely on :latest (ArgoCD can't detect a redeploy if the tag is
+          # unchanged, and IfNotPresent would keep a stale cached image).
+          image: mcqueens-tea-cup
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: mcqueens-tea-cup-config
+            - secretRef:
+                name: mcqueens-tea-cup-secret
+          # No inbound traffic, but the bot serves /healthz on PORT so the probes
+          # have a target (matches the health server in cmd/mckween/main.go).
+          ports:
+            - name: health
+              containerPort: 10000   # keep in sync with PORT in the ConfigMap
+          livenessProbe:
+            httpGet: { path: /healthz, port: health }
+            initialDelaySeconds: 10
+            periodSeconds: 15
+          readinessProbe:
+            httpGet: { path: /healthz, port: health }
+            initialDelaySeconds: 5
+            periodSeconds: 10
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 250m
+              memory: 256Mi
