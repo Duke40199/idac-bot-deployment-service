@@ -22,4 +22,4 @@ resources:
 images:
   - name: sega-idac-client
     newName: ghcr.io/duke40199/sega-idac-client
-    newTag: "0.1.0"
+    newTag: "0.1.1"
